@@ -1,0 +1,3 @@
+Model,Akurasi Train,Akurasi Val,Macro F1 Val,Weighted F1 Val
+TF-IDF + Logistic Regression,1.0,1.0,1.0,1.0
+TF-IDF + LinearSVC (Calibrated),1.0,1.0,1.0,1.0
