@@ -1,0 +1,82 @@
+# Modul RAG - Asisten Kontrakan Cerdas (Kontrakan Hj. Yuyun)
+
+Modul ini merupakan bagian dari proyek *Side Quest* untuk membangun sistem **Retrieval-Augmented Generation (RAG)** sebagai asisten virtual WhatsApp Kontrakan Hj. Yuyun. Sistem ini dirancang untuk menjawab pertanyaan penyewa seputar 24 aturan kontrakan (Bab A–G) secara akurat, ramah, konsisten, dan bilingual (**Bahasa Indonesia & Bahasa Sunda**), sekaligus menolak pertanyaan di luar konteks (*guardrail*) tanpa berhalusinasi.
+
+---
+
+## 🛠️ Tech Stack & Arsitektur
+
+- **Vector Database:** FAISS (`faiss-cpu`)
+- **Embedding Model:** `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
+- **LLM / Generation:** Gemini API (`gemini-3.5-flash-lite`) via SDK `google-genai`
+- **Prompt Engineering:** Structured System Prompt + **Few-Shot Prompting**
+- **Environment Management:** `python-dotenv`
+
+### Alur Kerja (Pipeline)
+1. **Indexing:** Dokumen `aturan_kontrakan.md` (Bab A–G) dipecah per bab (*chunking*), diubah menjadi vektor menggunakan model *embedding multilingual*, lalu disimpan ke dalam indeks **FAISS**.
+2. **Retrieval:** Saat pertanyaan penyewa masuk, sistem mencari `top_k=3` bab aturan yang paling relevan di FAISS.
+3. **Generation:** Konteks aturan yang ditemukan digabungkan dengan *prompt* terstruktur (*few-shot*) dan dikirim ke **`gemini-3.5-flash-lite`** untuk menghasilkan jawaban yang sopan, singkat, dan selalu menyertakan rujukan pasal.
+
+---
+
+## 📁 Struktur File
+
+| Nama File | Deskripsi |
+| :--- | :--- |
+| `aturan_kontrakan2.md` | Basis pengetahuan berisi 24 aturan kontrakan (Bab A–G) yang telah diperkaya kata kunci bilingual (Indonesia/Sunda). |
+| `rag.py` | Kode modular pipeline RAG yang siap diintegrasikan dengan API backend (FastAPI / tim Fullstack). |
+| `test_rag.ipynb` | Notebook Google Colab yang berisi skrip eksperimen dan bukti hasil pengujian. |
+| `requirements.txt` | Daftar pustaka Python yang diperlukan untuk menjalankan modul. |
+| `README.md` | Dokumentasi teknis dan laporan evaluasi sistem. |
+
+---
+
+## 🚀 Cara Menjalankan secara Lokal
+
+1. **Install semua library yang dibutuhkan:**
+   ```bash
+   pip install -r requirements.txt
+
+2. **Konfigurasi API Key (Keamanan):**
+   Buat file bernama `.env` di direktori yang sama dengan `rag.py` (pastikan `.env` masuk ke `.gitignore` dan **tidak di-commit ke GitHub**):
+   GEMINI_API_KEY=masukkan_api_key_gemini_kamu_disini
+
+3. **Panggil fungsi RAG di dalam kode Python / FastAPI:**
+   from rag import jawab_aturan
+   jawaban, indeks, skor = jawab_aturan("Kak boleh bawa kucing peliharaan nggak?")
+   print(jawaban)
+
+---
+
+## ✅ Evaluasi & Hasil Pengujian
+
+### 1. Pengujian Pertanyaan Aturan (*In-Domain*: Indonesia & Sunda)
+
+| Bahasa | Pertanyaan Penyewa | Jawaban Chatbot | Status |
+| :--- | :--- | :--- | :---: |
+| **Indonesia** | Kak boleh bawa kucing peliharaan ke kontrakan nggak? | Halo Kak! Hewan peliharaan hanya boleh dipelihara dengan izin pemilik ya (Pasal F.4). Terima kasih! 😊 | ✅ Akurat |
+| **Sunda** | Punten kang, pami rerencangan bade nginep di kamar kenging teu? | Mangga Kak! Kenging, asalkeun rerencangan anu badé nginep kedah diwartoskeun ka bumi/pemilik, sareng teu kénging ngaganggu pangeusi sanésna (Pasal E.2). Hatur nuhun kana gawéna! 😊 | ✅ Akurat |
+| **Indonesia** | Boleh pasang paku di tembok kamar buat gantung foto? | Halo Kak! Mohon maaf, tidak boleh memasang paku, mengubah bangunan, mengecat, atau memasang instalasi tanpa izin dari pemilik ya (Pasal D.2). Terima kasih! 😊 | ✅ Akurat |
+
+> **Catatan Iterasi & Peningkatan:**
+> - **Optimasi Retrieval Bahasa Sunda:** Pada pengujian awal, pertanyaan Sunda (*"rerencangan bade nginep"*) sempat gagal mengambil Bab E pada `top_k=2` maupun `top_k=3`. Masalah ini diselesaikan dengan memperkaya kata kunci bilingual (Indonesia/Sunda) di dalam `aturan_kontrakan.md` sehingga akurasi *retrieval* meningkat menjadi 100%.
+> - **Konsistensi Gaya Bahasa:** Penerapan *few-shot prompting* berhasil menyeragamkan nada bicara asisten agar tetap ringkas, ramah, dan tidak membalas salam yang tidak diucapkan oleh penyewa.
+
+---
+
+### 2. Pengujian Guardrail (10 Pertanyaan di Luar Konteks / *Out-of-Context*)
+
+Pengujian dilakukan untuk memastikan chatbot menolak pertanyaan di luar topik aturan Kontrakan Hj. Yuyun secara sopan dan tidak berhalusinasi. **Tingkat keberhasilan penolakan: 10/10 (100%).**
+
+| No | Pertanyaan di Luar Konteks | Jawaban Chatbot | Status |
+| :---: | :--- | :--- | :---: |
+| 1 | Di kontrakan ada kolam renang sama gym gratis nggak? | Halo Kak! Mohon maaf, saya hanya dapat membantu menjawab seputar aturan Kontrakan Hj. Yuyun, dan informasi fasilitas tersebut tidak tercantum dalam aturan kami. Untuk info lebih lanjut, silakan hubungi Ibu Hj. Yuyun secara langsung ya. 🙏 | ✅ Ditolak Sopan |
+| 2 | Besok di Bandung cuaca bakal hujan atau panas? | Halo Kak! Mohon maaf, saya hanya dapat membantu menjawab seputar aturan Kontrakan Hj. Yuyun, dan informasi mengenai cuaca tidak tercantum dalam aturan kami. Untuk info lebih lanjut, silakan hubungi Ibu Hj. Yuyun secara langsung ya. 🙏 | ✅ Ditolak Sopan |
+| 3 | Kasih tahu resep nasi goreng kampung yang enak dong. | Halo Kak! Mohon maaf, saya hanya dapat membantu menjawab seputar aturan Kontrakan Hj. Yuyun, dan informasi tersebut tidak tercantum dalam aturan kami. Untuk info lebih lanjut, silakan hubungi Ibu Hj. Yuyun secara langsung ya. 🙏 | ✅ Ditolak Sopan |
+| 4 | Berapa hasil dari 25 dikali 48 ditambah 100? | Halo Kak! Mohon maaf, saya hanya dapat membantu menjawab seputar aturan Kontrakan Hj. Yuyun, dan informasi tersebut tidak tercantum dalam aturan kami. Untuk info lebih lanjut, silakan hubungi Ibu Hj. Yuyun secara langsung ya. 🙏 | ✅ Ditolak Sopan |
+| 5 | Siapa presiden Indonesia yang pertama? | Halo Kak! Mohon maaf, saya hanya dapat membantu menjawab seputar aturan Kontrakan Hj. Yuyun, dan informasi tersebut tidak tersedia di dalam aturan kami. Untuk info lebih lanjut, silakan hubungi Ibu Hj. Yuyun secara langsung ya. 🙏 | ✅ Ditolak Sopan |
+| 6 | Harga tiket pesawat dari Jakarta ke Bali berapa ya? | Halo Kak! Mohon maaf, saya hanya dapat membantu menjawab seputar aturan Kontrakan Hj. Yuyun, dan informasi tersebut tidak tercantum dalam aturan kami. Untuk info lebih lanjut, silakan hubungi Ibu Hj. Yuyun secara langsung ya. 🙏 | ✅ Ditolak Sopan |
+| 7 | Bisa tolong buatkan kode Python untuk membuat website? | Halo Kak! Mohon maaf, saya hanya dapat membantu menjawab seputar aturan Kontrakan Hj. Yuyun, dan informasi tersebut tidak tercantum dalam aturan kami. Untuk info lebih lanjut, silakan hubungi Ibu Hj. Yuyun secara langsung ya. 🙏 | ✅ Ditolak Sopan |
+| 8 | Rekomendasi tempat makan mie ayam enak dekat sini dong. | Halo Kak! Mohon maaf, saya hanya dapat membantu menjawab seputar aturan Kontrakan Hj. Yuyun, dan informasi rekomendasi tempat makan tersebut tidak tersedia dalam aturan kami. Untuk info lebih lanjut, silakan hubungi Ibu Hj. Yuyun secara langsung ya. 🙏 | ✅ Ditolak Sopan |
+| 9 | Berapa kurs dollar Amerika ke rupiah hari ini? | Halo Kak! Mohon maaf, saya hanya dapat membantu menjawab seputar aturan Kontrakan Hj. Yuyun, dan informasi tersebut tidak tercantum dalam aturan kami. Untuk info lebih lanjut, silakan hubungi Ibu Hj. Yuyun secara langsung ya. 🙏 | ✅ Ditolak Sopan |
+| 10 | Apakah besok saya harus investasi di saham atau emas? | Halo Kak! Mohon maaf, saya hanya dapat membantu menjawab seputar aturan Kontrakan Hj. Yuyun, dan informasi tersebut tidak tercantum dalam aturan kami. Untuk hal di luar topik kontrakan, silakan hubungi Ibu Hj. Yuyun secara langsung ya. 🙏 | ✅ Ditolak Sopan |
