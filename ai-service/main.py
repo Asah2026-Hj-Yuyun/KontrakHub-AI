@@ -13,12 +13,13 @@ from pydantic import BaseModel, Field, field_validator
 
 import data
 import generator as gen
-from classifier import IntentClassifier
+from classifier import IntentClassifier, KeluhanClassifier
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("ai-service")
 
 intent_classifier = IntentClassifier()
+keluhan_classifier = KeluhanClassifier()
 penyusun_jawaban = gen.Generator()
 nomor_keluhan = count(1)                 
 
@@ -47,6 +48,25 @@ class ChatResponse(BaseModel):
     confidence: float
     jawaban: str
     sumber: Literal["gemini", "template"]
+    kategori_keluhan: str | None = None
+    kategori_confidence: float | None = None
+
+
+class ComplaintRequest(BaseModel):
+    pesan: str = Field(..., min_length=1, max_length=500, examples=["keran air di kamar mandi mati"])
+
+    @field_validator("pesan")
+    @classmethod
+    def tidak_kosong(cls, nilai):
+        nilai = nilai.strip()
+        if not nilai:
+            raise ValueError("pesan tidak boleh kosong")
+        return nilai
+
+
+class ComplaintResponse(BaseModel):
+    kategori: str
+    confidence: float
 
 
 @app.get("/health")
@@ -74,7 +94,18 @@ def buat_jawaban(intent, pesan):
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(permintaan: ChatRequest):
-    intent, confidence = intent_classifier.predict(permintaan.pesan)   
+    intent, confidence = intent_classifier.predict(permintaan.pesan)
+    kategori, keyakinan_kategori = (None, None)
+    if intent == "keluhan":
+        kategori, keyakinan_kategori = keluhan_classifier.predict(permintaan.pesan)
     jawaban, sumber = buat_jawaban(intent, permintaan.pesan)
-    log.info("chat intent=%s confidence=%.2f sumber=%s", intent, confidence, sumber)
-    return ChatResponse(intent=intent, confidence=confidence, jawaban=jawaban, sumber=sumber)
+    log.info("chat intent=%s confidence=%.2f sumber=%s kategori=%s", intent, confidence, sumber, kategori)
+    return ChatResponse(intent=intent, confidence=confidence, jawaban=jawaban, sumber=sumber,
+                        kategori_keluhan=kategori, kategori_confidence=keyakinan_kategori)
+
+
+@app.post("/complaint-category", response_model=ComplaintResponse)
+def complaint_category(permintaan: ComplaintRequest):
+    kategori, confidence = keluhan_classifier.predict(permintaan.pesan)
+    log.info("complaint-category kategori=%s confidence=%.2f", kategori, confidence)
+    return ComplaintResponse(kategori=kategori, confidence=confidence)
