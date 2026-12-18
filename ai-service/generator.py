@@ -13,8 +13,10 @@ def rupiah(nominal):
 
 def data_ke_teks(intent, data):
     if intent == "cek_unit":
-        baris_unit = [f"Unit {unit['nomor']} | {unit['tipe']} | {unit['status']} | {rupiah(unit['harga'])}/bulan"
-                      for unit in data["units"][:5]]
+        baris_unit = []
+        for unit in data["units"][:5]:
+            tipe = f" | {unit['tipe']}" if unit.get("tipe") else ""
+            baris_unit.append(f"Unit {unit['nomor']}{tipe} | {unit['status']} | {rupiah(unit['harga'])}/bulan")
         return "\n".join(baris_unit) or "(tidak ada unit yang cocok)"
     return "Fasilitas: " + ", ".join(data["fasilitas"])        
 
@@ -22,8 +24,10 @@ def template(intent, data):
     if intent == "cek_unit":
         if not data["units"]:
             return "Maaf, saya belum menemukan unit yang sesuai. Silakan hubungi admin untuk info ketersediaan."
-        baris_unit = [f"- Unit {unit['nomor']} ({unit['tipe']}): {unit['status']}, {rupiah(unit['harga'])}/bulan"
-                      for unit in data["units"][:5]]
+        baris_unit = []
+        for unit in data["units"][:5]:
+            tipe = f" ({unit['tipe']})" if unit.get("tipe") else ""
+            baris_unit.append(f"- Unit {unit['nomor']}{tipe}: {unit['status']}, {rupiah(unit['harga'])}/bulan")
         return "Info unit:\n" + "\n".join(baris_unit)
     if intent == "tanya_fasilitas":
         return "Fasilitas yang tersedia: " + ", ".join(data["fasilitas"]) + "."
@@ -72,6 +76,7 @@ def jawaban_aman(jawaban, data_teks):
     angka_boleh = angka_dalam(data_teks)
     angka_boleh |= {angka // 1000 for angka in angka_boleh if angka % 1000 == 0}     
     return angka_dalam(jawaban) <= angka_boleh
+
 
 class Generator:
     def __init__(self, panggil_gemini=None):
