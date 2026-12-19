@@ -6,7 +6,16 @@ import prompts
 
 log = logging.getLogger("ai-service.generator")
 
-INTENT_GEMINI = ("cek_unit", "tanya_fasilitas")     
+INTENT_GEMINI = (
+    "cek_unit",
+    "tanya_fasilitas",
+    "info_lokasi",
+    "info_kontak",
+    "lainnya",
+    "cek_jatuh_tempo",
+    "status_pembayaran",
+    "keluhan",
+)
 
 def rupiah(nominal):
     return "Rp" + f"{int(nominal):,}".replace(",", ".")
@@ -18,7 +27,18 @@ def data_ke_teks(intent, data):
             tipe = f" | {unit['tipe']}" if unit.get("tipe") else ""
             baris_unit.append(f"Unit {unit['nomor']}{tipe} | {unit['status']} | {rupiah(unit['harga'])}/bulan")
         return "\n".join(baris_unit) or "(tidak ada unit yang cocok)"
-    return "Fasilitas: " + ", ".join(data["fasilitas"])        
+    if intent == "tanya_fasilitas":
+        return "Fasilitas: " + ", ".join(data["fasilitas"])
+    if intent == "info_lokasi":
+        return (f"Alamat: {data['alamat']}\nPatokan: {data['patokan']}\nPeta: {data['maps_url']}")
+    if intent == "info_kontak":
+        return (f"Kontak admin: {data['nama']} ({data['wa']})\nJam layanan: {data['jam_layanan']}")
+    if intent in ("lainnya", "cek_jatuh_tempo", "status_pembayaran"):
+        return f"Kontak admin: {data['kontak']}"
+    if intent == "keluhan":
+        return (f"Nomor keluhan: {data['nomor']}\nKontak admin: {data['kontak']}\n"
+                f"Pesan penyewa: {data.get('pesan', '')}")
+    raise ValueError(f"tidak ada data untuk intent {intent}")
 
 def template(intent, data):
     if intent == "cek_unit":
@@ -32,9 +52,15 @@ def template(intent, data):
     if intent == "tanya_fasilitas":
         return "Fasilitas yang tersedia: " + ", ".join(data["fasilitas"]) + "."
     if intent == "info_lokasi":
-        return f"Alamat kontrakan: {data['alamat']}. Patokan: {data['patokan']}. Peta: {data['maps_url']}"
+        return f"Alamat kontrakan: {data['alamat']}. Peta: {data['maps_url']}"
     if intent == "info_kontak":
-        return f"Kontak admin: {data['nama']} ({data['wa']}). Jam layanan: {data['jam_layanan']}."
+        return f"Kontak admin: {data['nama']} ({data['wa']})."
+    if intent == "lainnya":
+        return jawaban_lainnya(data["kontak"])
+    if intent in ("cek_jatuh_tempo", "status_pembayaran"):
+        return jawaban_tagihan(data["kontak"])
+    if intent == "keluhan":
+        return jawaban_keluhan(data["nomor"])
     raise ValueError(f"tidak ada template untuk intent {intent}")
 
 

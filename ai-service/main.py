@@ -26,7 +26,6 @@ nomor_keluhan = count(1)
 app = FastAPI(title="Asisten Kontrakan Cerdas - AI Service", version="1.0.0",
               description="Intent classifier buatan sendiri + jawaban Gemini (cadangan: template).")
 
-
 class ChatRequest(BaseModel):
     pesan: str = Field(..., min_length=1, max_length=500, examples=["unit 2 kosong nggak?"])
     penyewa_id: int | None = Field(
@@ -42,7 +41,6 @@ class ChatRequest(BaseModel):
             raise ValueError("pesan tidak boleh kosong")
         return nilai
 
-
 class ChatResponse(BaseModel):
     intent: str
     confidence: float
@@ -50,7 +48,6 @@ class ChatResponse(BaseModel):
     sumber: Literal["gemini", "template"]
     kategori_keluhan: str | None = None
     kategori_confidence: float | None = None
-
 
 class ComplaintRequest(BaseModel):
     pesan: str = Field(..., min_length=1, max_length=500, examples=["keran air di kamar mandi mati"])
@@ -63,34 +60,42 @@ class ComplaintRequest(BaseModel):
             raise ValueError("pesan tidak boleh kosong")
         return nilai
 
-
 class ComplaintResponse(BaseModel):
     kategori: str
     confidence: float
-
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
+def jawab_aturan_rag(pesan, kontak):
+    try:
+        from rag.rag import jawab_aturan
+
+        jawaban = (jawab_aturan(pesan)[0] or "").strip()
+        if not jawaban:
+            raise RuntimeError("jawaban RAG kosong")
+        return jawaban, "gemini"
+    except Exception as error:
+        log.warning("RAG gagal, memakai template. Detail: %s", error)
+        return gen.jawaban_aturan_belum(kontak), "template"
 
 def buat_jawaban(intent, pesan):
-    """Mengembalikan (jawaban, sumber)."""
-    kontak = gen.teks_kontak(data.ambil_data("info_kontak", pesan))    
+    kontak = gen.teks_kontak(data.ambil_data("info_kontak", pesan))
 
-    if intent == "lainnya":
-        return gen.jawaban_lainnya(kontak), "template"
-    if intent in ("cek_jatuh_tempo", "status_pembayaran"):            
-        return gen.jawaban_tagihan(kontak), "template"
-    if intent == "tanya_aturan":                                     
-        return gen.jawaban_aturan_belum(kontak), "template"
+    if intent == "tanya_aturan":
+        return jawab_aturan_rag(pesan, kontak)
+
     if intent == "keluhan":
-        return gen.jawaban_keluhan(next(nomor_keluhan)), "template"
+        data_intent = {"nomor": next(nomor_keluhan), "kontak": kontak, "pesan": pesan}
+    elif intent in ("lainnya", "cek_jatuh_tempo", "status_pembayaran"):
+        data_intent = {"kontak": kontak}
+    else:
+        data_intent = data.ambil_data(intent, pesan)
 
-    data_intent = data.ambil_data(intent, pesan)
     if intent in gen.INTENT_GEMINI:
         return penyusun_jawaban.rangkai(intent, pesan, data_intent)
-    return gen.template(intent, data_intent), "template"                
+    return gen.template(intent, data_intent), "template"
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(permintaan: ChatRequest):
@@ -102,7 +107,6 @@ def chat(permintaan: ChatRequest):
     log.info("chat intent=%s confidence=%.2f sumber=%s kategori=%s", intent, confidence, sumber, kategori)
     return ChatResponse(intent=intent, confidence=confidence, jawaban=jawaban, sumber=sumber,
                         kategori_keluhan=kategori, kategori_confidence=keyakinan_kategori)
-
 
 @app.post("/complaint-category", response_model=ComplaintResponse)
 def complaint_category(permintaan: ComplaintRequest):

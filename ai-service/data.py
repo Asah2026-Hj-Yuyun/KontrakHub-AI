@@ -14,9 +14,9 @@ UNITS = [
     {"nomor": "4", "tipe": "Non-AC", "harga": 650000, "status": "terisi"},
 ]
 FASILITAS = ["1 kamar tidur", "1 kamar mandi dalam", "1 dapur"]
-LOKASI = {"alamat": "Jl. Ir. H. Juanda No.9, Nagasari, Kec. Karawang Bar., Karawang, Jawa Barat 41312", "patokan": "Dekat minimarket (DATA CONTOH)",
+LOKASI = {"alamat": "Jl. Ir. H. Juanda No.9, Nagasari, Kec. Karawang Bar., Karawang, Jawa Barat 41312",
           "maps_url": "https://maps.app.goo.gl/UGw48oA23BagLs439?g_st=iw"}
-KONTAK = {"nama": "Sandy (Admin)", "wa": "+62 812-8082-5190", "jam_layanan": "08.00-20.00 WIB"}
+KONTAK = {"nama": "Sandy (Admin)", "wa": "+62 812-8082-5190"}
 
 
 def _filter_unit(units, pesan):
@@ -28,7 +28,6 @@ def _filter_unit(units, pesan):
 
 
 def ambil_data(intent, pesan):
-    """Data untuk satu intent. Mengembalikan None jika intent itu tidak butuh data dari sini."""
     if intent == "cek_unit":
         if terkonfigurasi():
             try:
