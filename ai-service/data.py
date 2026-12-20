@@ -21,7 +21,7 @@ UNITS = [
 ]
 FASILITAS = ["1 kamar tidur", "1 kamar mandi dalam", "1 dapur"]
 LOKASI = {
-    "alamat": "Jl. Ir. H. Juanda No.9, Nagasari, Kec. Karawang Bar., Karawang, Jawa Barat 41312",
+    "alamat": "Jl. Ir. H. Juanda No.9, Nagasari, Kec. Karawang Barat., Karawang, Jawa Barat 41312",
     "maps_url": "https://maps.app.goo.gl/UGw48oA23BagLs439?g_st=iw",
 }
 KONTAK = {"nama": "Sandy (Admin)", "wa": "+62 812-8082-5190"}
