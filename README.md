@@ -1,5 +1,7 @@
 # KontrakHub AI Service — Dokumentasi Teknis & Tech Stack
 
+model : https://drive.google.com/drive/folders/1VgpwDT78VUAGyn74mPs5RKnLo5Gn9UKq?usp=sharing
+
 ## 1. Permasalahan yang Diselesaikan
 
 Masalah yang paling dirasakan adalah kesulitan pemilik (**Ari Sandy**) memastikan kondisi unit tanpa
