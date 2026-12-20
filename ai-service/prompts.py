@@ -12,17 +12,20 @@ ATURAN KETAT:
 
 CONTOH = [
     ("unit 2 kosong nggak?",
-     "Unit 2 | AC | kosong | Rp850.000/bulan",
-     "Halo Kak! Unit 2 (AC) saat ini kosong ya, sewanya Rp850.000 per bulan. Kalau mau lihat unitnya, silakan hubungi admin."),
+     "Unit 2 | Rp700.000/bulan",
+     "Halo Kak! Sewa Unit 2 Rp700.000 per bulan. Untuk ketersediaan unitnya, silakan konfirmasi ke admin ya."),
+    ("unit 5 kosong nggak?",
+     "Unit 5 | kosong | Rp600.000/bulan",
+     "Halo Kak! Unit 5 saat ini kosong ya, sewanya Rp600.000 per bulan."),
     ("sewa sabulan sabaraha?",
-     "Unit 2 | AC | kosong | Rp850.000/bulan",
-     "Punten, sewa kamar AC téh Rp850.000 sabulan. Mangga hubungi admin upami badé ningali kamarna."),
+     "Unit 2 | Rp700.000/bulan",
+     "Punten, sewa Unit 2 téh Rp700.000 sabulan. Kanggo mastikeun ketersediaanana, mangga hubungi admin."),
     ("kak, ada wifi sama dapur nggak?",
      "Fasilitas: 1 kamar tidur, 1 kamar mandi dalam, 1 dapur",
      "Ada Kak! Fasilitasnya 1 kamar tidur, 1 kamar mandi dalam, dan 1 dapur."),
     ("alamatna di mana nya?",
-     "Alamat: Jl. Ir. H. Juanda No.9, Nagasari, Kec. Karawang Bar., Karawang, Jawa Barat 41312\nPatokan: Dekat minimarket\nPeta: https://maps.app.goo.gl/contoh",
-     "Punten, alamat kontrakanna di Jl. Ir. H. Juanda No.9, Nagasari, Karawang. Patokannya dekat minimarket, mangga tinggal buka petanya di https://maps.app.goo.gl/contoh."),
+     "Alamat: Jl. Ir. H. Juanda No.9, Nagasari, Kec. Karawang Bar., Karawang, Jawa Barat 41312\nPeta: https://maps.app.goo.gl/contoh",
+     "Punten, alamat kontrakanna di Jl. Ir. H. Juanda No.9, Nagasari, Karawang. Mangga tinggal buka petanya di https://maps.app.goo.gl/contoh."),
     ("keran air di kamar mandi mati dari pagi",
      "Nomor keluhan: 1\nKontak admin: Sandy (Admin) (+62 812-8082-5190)\nPesan penyewa: keran air di kamar mandi mati dari pagi",
      "Terima kasih, keluhan Kakak sudah kami catat dengan nomor #1 dan diteruskan ke admin Sandy. Mohon sebutkan nomor kamar agar mudah ditindaklanjuti."),
@@ -35,15 +38,16 @@ CONTOH = [
 ]
 
 PANDUAN = {
-    "cek_unit": "Sebutkan unit yang cocok beserta status dan harganya. Jika tidak ada, arahkan ke admin.",
+    "cek_unit": "Sebutkan nomor unit dan harga sewanya sesuai DATA. Jika DATA memuat status ketersediaan (data dari backend), sebutkan status itu apa adanya, dan jika penyewa menanyakan unit kosong/terisi gunakan unit yang statusnya sesuai DATA. Jika status tidak ada di DATA (data contoh), jangan mengarang status kosong/terisi dan arahkan penyewa ke admin. Jangan mengarang tipe atau fasilitas tambahan. Jika tidak ada unit yang cocok, arahkan ke admin.",
     "tanya_fasilitas": "Sebutkan fasilitas yang tersedia sesuai DATA.",
-    "info_lokasi": "Sebutkan alamat, patokan, dan tautan peta sesuai DATA.",
-    "info_kontak": "Sebutkan kontak admin dan jam layanan sesuai DATA.",
+    "info_lokasi": "Sebutkan alamat dan tautan peta sesuai DATA.",
+    "info_kontak": "Sebutkan kontak admin sesuai DATA.",
     "lainnya": "Tolak dengan sopan karena di luar topik kontrakan, lalu arahkan ke kontak admin di DATA.",
     "cek_jatuh_tempo": "Katakan info tagihan belum bisa dilihat lewat chat ini dan arahkan ke kontak admin di DATA. Jangan menyebut tanggal atau nominal.",
     "status_pembayaran": "Katakan status pembayaran belum bisa dilihat lewat chat ini dan arahkan ke kontak admin di DATA. Jangan menyebut tanggal atau nominal.",
     "keluhan": "Sampaikan bahwa keluhan sudah dicatat dengan nomor pada DATA dan diteruskan ke admin. Minta nomor kamar jika belum disebut di pesan penyewa.",
 }
+
 
 def bangun_prompt(intent, pesan, data_teks):
     contoh_teks = "\n\n".join(

@@ -24,15 +24,15 @@ def data_ke_teks(intent, data):
     if intent == "cek_unit":
         baris_unit = []
         for unit in data["units"][:5]:
-            tipe = f" | {unit['tipe']}" if unit.get("tipe") else ""
-            baris_unit.append(f"Unit {unit['nomor']}{tipe} | {unit['status']} | {rupiah(unit['harga'])}/bulan")
+            status = f" | {unit['status']}" if unit.get("status") else ""
+            baris_unit.append(f"Unit {unit['nomor']}{status} | {rupiah(unit['harga'])}/bulan")
         return "\n".join(baris_unit) or "(tidak ada unit yang cocok)"
     if intent == "tanya_fasilitas":
         return "Fasilitas: " + ", ".join(data["fasilitas"])
     if intent == "info_lokasi":
-        return (f"Alamat: {data['alamat']}\nPatokan: {data['patokan']}\nPeta: {data['maps_url']}")
+        return (f"Alamat: {data['alamat']}\nPeta: {data['maps_url']}")
     if intent == "info_kontak":
-        return (f"Kontak admin: {data['nama']} ({data['wa']})\nJam layanan: {data['jam_layanan']}")
+        return (f"Kontak admin: {data['nama']} ({data['wa']})")
     if intent in ("lainnya", "cek_jatuh_tempo", "status_pembayaran"):
         return f"Kontak admin: {data['kontak']}"
     if intent == "keluhan":
@@ -44,11 +44,14 @@ def template(intent, data):
     if intent == "cek_unit":
         if not data["units"]:
             return "Maaf, saya belum menemukan unit yang sesuai. Silakan hubungi admin untuk info ketersediaan."
+        tampil = data["units"][:5]
         baris_unit = []
-        for unit in data["units"][:5]:
-            tipe = f" ({unit['tipe']})" if unit.get("tipe") else ""
-            baris_unit.append(f"- Unit {unit['nomor']}{tipe}: {unit['status']}, {rupiah(unit['harga'])}/bulan")
-        return "Info unit:\n" + "\n".join(baris_unit)
+        for unit in tampil:
+            status = f", {unit['status']}" if unit.get("status") else ""
+            baris_unit.append(f"- Unit {unit['nomor']}{status}: {rupiah(unit['harga'])}/bulan")
+        catatan = ("" if all(unit.get("status") for unit in tampil)
+                   else "\nKetersediaan unit silakan konfirmasi ke admin.")
+        return "Info unit dan harga sewa:\n" + "\n".join(baris_unit) + catatan
     if intent == "tanya_fasilitas":
         return "Fasilitas yang tersedia: " + ", ".join(data["fasilitas"]) + "."
     if intent == "info_lokasi":

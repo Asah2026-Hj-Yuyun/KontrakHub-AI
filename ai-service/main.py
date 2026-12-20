@@ -69,6 +69,7 @@ def health():
     return {"status": "ok"}
 
 def jawab_aturan_rag(pesan, kontak):
+    """Jawab tanya_aturan lewat RAG (FAISS + Gemini); fallback template bila gagal/dependensi belum ada."""
     try:
         from rag.rag import jawab_aturan
 
@@ -81,6 +82,7 @@ def jawab_aturan_rag(pesan, kontak):
         return gen.jawaban_aturan_belum(kontak), "template"
 
 def buat_jawaban(intent, pesan):
+    """Mengembalikan (jawaban, sumber)."""
     kontak = gen.teks_kontak(data.ambil_data("info_kontak", pesan))
 
     if intent == "tanya_aturan":

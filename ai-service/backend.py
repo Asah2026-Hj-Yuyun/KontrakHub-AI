@@ -12,14 +12,11 @@ TIMEOUT = float(os.getenv("BACKEND_TIMEOUT", "5"))
 _token = os.getenv("BACKEND_API_TOKEN") or None
 _lock = Lock()
 
-
 class BackendError(Exception):
     pass
 
-
 def terkonfigurasi():
     return bool(BASE_URL)
-
 
 def _kirim(method, path, body=None, token=None):
     data = json.dumps(body).encode("utf-8") if body is not None else None
@@ -37,7 +34,6 @@ def _kirim(method, path, body=None, token=None):
     except (urllib.error.URLError, TimeoutError, ValueError) as error:
         raise BackendError(f"gagal menghubungi backend {path}: {error}") from error
 
-
 def _login():
     email = os.getenv("BACKEND_EMAIL")
     kata_sandi = os.getenv("BACKEND_KATA_SANDI")
@@ -53,14 +49,12 @@ def _login():
     log.info("Login backend berhasil")
     return token
 
-
 def _pastikan_token(ulang=False):
     global _token
     with _lock:
         if ulang or not _token:
             _token = _login()
         return _token
-
 
 def ambil_unit():
     if not BASE_URL:
@@ -96,7 +90,6 @@ def ambil_unit():
             continue
         hasil.append({
             "nomor": str(int(angka)),
-            "tipe": str(unit.get("tipe") or ""),
             "harga": harga,
             "status": str(unit.get("status") or ""),
         })
