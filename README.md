@@ -190,7 +190,7 @@ Analisis ambang pada data uji:
 | `PATCH /api/v1/keluhan/:id` | Ubah status keluhan (`baru`, `diproses`, `selesai`) |
 
 Detail kontrak request/response, format/kode error, aturan validasi, dan daftar penyesuaian endpoint
-backend didokumentasikan di `dokumen-api/KEBUTUHAN-ENDPOINT-BACKEND.md`
+backend didokumentasikan di `KEBUTUHAN-ENDPOINT-BACKEND.md`
 
 ### 7.2 Kolaborasi AE–Fullstack dan Serving Online (Docker + ngrok)
 
