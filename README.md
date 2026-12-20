@@ -163,5 +163,74 @@ Analisis ambang pada data uji:
 - Layanan FastAPI berjalan di `ai-service/` (`uvicorn main:app --reload --port 8000`).
 - Dokumentasi interaktif otomatis tersedia di `/docs` (Swagger UI) dan `/openapi.json`.
 - Endpoint AI Service saat ini: `GET /health`, `POST /chat`, `POST /complaint-category`.
-- Kontrak integrasi dengan Fullstack (termasuk endpoint backend yang diminta: webhook WhatsApp,
-  simpan/daftar/rekap/ubah status keluhan, dan data unit) ada di `dokumen-api/KONTRAK-API-AI.md`.
+- Nomor keluhan di dashboard memakai `id_keluhan` dari database; nomor `#n` di jawaban WhatsApp
+  hanya penanda sementara.
+
+### 7.1 Endpoint yang Disepakati bersama Fullstack
+
+**Endpoint AI Service (FastAPI):**
+
+| Method & Path | Request | Response / Kegunaan |
+| --- | --- | --- |
+| `GET /health` | — | `{ "status": "ok" }` |
+| `POST /chat` | `{ "pesan": "...", "penyewa_id": null }` | `intent`, `confidence`, `jawaban`, `sumber`, `kategori_keluhan`, `kategori_confidence` |
+| `POST /complaint-category` | `{ "pesan": "..." }` | `kategori`, `confidence` (opsional untuk pengujian/Swagger) |
+
+**Endpoint backend yang dipakai/dibutuhkan Fullstack:**
+
+| Method & Path | Kegunaan |
+| --- | --- |
+| `GET /api/v1/unit` | Sumber data unit untuk intent `cek_unit` (dipakai AI Service via `BACKEND_API_URL`) |
+| `POST /api/v1/auth/login` | Login admin untuk mendapat token Bearer (opsional jika memakai `BACKEND_API_TOKEN` atau `BACKEND_EMAIL`/`BACKEND_KATA_SANDI`) |
+| `GET /api/v1/whatsapp/webhook` | Verifikasi webhook WhatsApp Cloud API (`hub.challenge`) |
+| `POST /api/v1/whatsapp/webhook` | Terima pesan WA, panggil `POST /chat`, simpan keluhan, balas ke penyewa |
+| `POST /api/v1/keluhan` | Simpan keluhan (`pesan`, `kategori`, `confidence`, `wa_number`, `wamid`) |
+| `GET /api/v1/keluhan` | Daftar/filter keluhan untuk dashboard |
+| `GET /api/v1/keluhan/rekap` | Rekap jumlah keluhan per kategori/status |
+| `PATCH /api/v1/keluhan/:id` | Ubah status keluhan (`baru`, `diproses`, `selesai`) |
+
+Detail kontrak request/response, format/kode error, aturan validasi, dan daftar penyesuaian endpoint
+backend didokumentasikan di `dokumen-api/KEBUTUHAN-ENDPOINT-BACKEND.md`
+
+### 7.2 Kolaborasi AE–Fullstack dan Serving Online (Docker + ngrok)
+
+REST API FastAPI untuk serving model AI dikembangkan bersama tim Fullstack: **AE** menyediakan
+layanan FastAPI beserta model klasifikasi, Gemini, dan RAG; **Fullstack** memanggil layanan tersebut
+dari backend melalui `POST /chat` (`AI_SERVICE_URL`) dan memakai field respons (`intent`, `jawaban`,
+`kategori_keluhan`, `kategori_confidence`) untuk menyimpan keluhan dan membalas WhatsApp. Kontrak dan
+penyesuaian endpoint backend disepakati bersama (daftar endpoint ada di Bagian 12).
+
+Pembagian peran:
+
+| Tim | Kontribusi |
+| --- | --- |
+| AE | FastAPI (`GET /health`, `POST /chat`, `POST /complaint-category`), model intent + keluhan, Gemini + fallback template, RAG `tanya_aturan`, validasi input, Dockerfile dengan dependensi RAG |
+| Fullstack | Backend Express memanggil `AI_SERVICE_URL/chat`, webhook WhatsApp Cloud API, endpoint `POST/GET /api/v1/keluhan`, rekap, `PATCH /keluhan/:id`, serta data unit `GET /api/v1/unit` |
+| Bersama | Kontrak request/response JSON, keputusan nomor keluhan, uji endpoint via Postman, dan penyesuaian field `POST /api/v1/keluhan` agar sesuai hasil klasifikasi AI |
+
+Agar AI Service dapat diakses online oleh backend, layanan dijalankan dengan Docker lalu diekspos
+memakai **ngrok** (dari root repo `Kontrakan`):
+
+```powershell
+# 1. Build image AI Service
+docker build -t kontrakhub-ai .
+
+# 2. Jalankan container (port 8000, memuat konfigurasi .env)
+docker run --rm -p 8000:8000 --env-file ai-service/.env kontrakhub-ai
+
+# 3. Di terminal lain, ekspos port 8000 ke URL publik HTTPS
+& "C:\Users\Lenovo\AppData\Local\Microsoft\WinGet\Packages\Ngrok.Ngrok_Microsoft.Winget.Source_8wekyb3d8bbwe\ngrok.exe" http 8000
+# Jika ngrok sudah ada di PATH, cukup:
+# ngrok http 8000
+```
+
+Ngrok menampilkan URL publik `https://irk-fringe-diameter.ngrok-free.dev` yang dapat diisi ke env backend:
+
+```
+AI_SERVICE_URL=https://irk-fringe-diameter.ngrok-free.dev
+```
+
+Swagger online tersedia di `https://irk-fringe-diameter.ngrok-free.dev/docs`; backend juga dapat memanggil
+`POST https://irk-fringe-diameter.ngrok-free.dev/chat` dari Postman atau kode Fullstack. Catatan: URL ngrok
+gratis bersifat sementara dan berubah setiap tunnel dijalankan ulang; untuk produksi gunakan domain
+tetap/deployment permanen. Jangan pernah commit `ai-service/.env` atau API key ke repositori.
